@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { Children, useEffect, useRef, type ReactNode } from "react";
 
 type DocRect = {
   left: number;
@@ -53,8 +53,27 @@ function liveHitsRect(rect: DOMRect, x: number, y: number, pad: number) {
   );
 }
 
+function scrollToColumn(grid: HTMLElement, column: HTMLElement) {
+  grid.scrollTo({
+    left:
+      column.offsetLeft -
+      grid.offsetLeft -
+      parseFloat(getComputedStyle(grid).scrollPaddingLeft || "0"),
+    behavior: "smooth",
+  });
+}
+
 export function ShowcaseStandout({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const count = Children.count(children);
+
+  const showColumn = (index: number) => {
+    const grid = ref.current;
+    const column = grid?.querySelectorAll<HTMLElement>(":scope > .showcase-column")[index];
+    if (grid && column) {
+      scrollToColumn(grid, column);
+    }
+  };
 
   useEffect(() => {
     const grid = ref.current;
@@ -63,7 +82,10 @@ export function ShowcaseStandout({ children }: { children: ReactNode }) {
     }
 
     const hoverQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const carouselQuery = window.matchMedia("(max-width: 639.98px)");
     const idleRects = new Map<HTMLElement, DocRect[]>();
+    let current: HTMLElement | null = null;
+    let carouselFrame = 0;
     let active: HTMLElement | null = null;
     let clicked: HTMLElement | null = null;
     let frame = 0;
@@ -162,7 +184,56 @@ export function ShowcaseStandout({ children }: { children: ReactNode }) {
       setActive(null);
     };
 
+    const setCurrent = (column: HTMLElement | null) => {
+      current = column;
+      const index = column ? columns().indexOf(column) : -1;
+      if (index < 0) {
+        delete grid.dataset.current;
+      } else {
+        grid.dataset.current = String(index);
+      }
+    };
+
+    const syncCurrent = () => {
+      if (!carouselQuery.matches) {
+        setCurrent(null);
+        return;
+      }
+      const view = grid.getBoundingClientRect();
+      let best: HTMLElement | null = null;
+      let bestVisible = -1;
+      for (const column of columns()) {
+        const rect = column.getBoundingClientRect();
+        const visible =
+          Math.min(rect.right, view.right) - Math.max(rect.left, view.left);
+        if (visible > bestVisible) {
+          best = column;
+          bestVisible = visible;
+        }
+      }
+      setCurrent(best);
+    };
+
+    const onCarouselScroll = () => {
+      if (carouselFrame) {
+        return;
+      }
+      carouselFrame = window.requestAnimationFrame(() => {
+        carouselFrame = 0;
+        syncCurrent();
+      });
+    };
+
     const onClick = (event: MouseEvent) => {
+      if (carouselQuery.matches) {
+        const column = (event.target as HTMLElement).closest<HTMLElement>(
+          ".showcase-column",
+        );
+        if (column && column !== current) {
+          scrollToColumn(grid, column);
+        }
+        return;
+      }
       rememberPointer(event.clientX, event.clientY);
       if (!active) {
         captureIdle();
@@ -188,6 +259,10 @@ export function ShowcaseStandout({ children }: { children: ReactNode }) {
     };
 
     captureIdle();
+    syncCurrent();
+    grid.addEventListener("scroll", onCarouselScroll, { passive: true });
+    carouselQuery.addEventListener("change", syncCurrent);
+    window.addEventListener("resize", onCarouselScroll);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("wheel", onWheel, { passive: true });
     document.documentElement.addEventListener("pointerleave", onPointerLeave);
@@ -196,6 +271,13 @@ export function ShowcaseStandout({ children }: { children: ReactNode }) {
     window.addEventListener("scroll", onLayoutChange, true);
 
     return () => {
+      grid.removeEventListener("scroll", onCarouselScroll);
+      carouselQuery.removeEventListener("change", syncCurrent);
+      window.removeEventListener("resize", onCarouselScroll);
+      if (carouselFrame) {
+        window.cancelAnimationFrame(carouselFrame);
+      }
+      setCurrent(null);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("wheel", onWheel);
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);
@@ -211,8 +293,21 @@ export function ShowcaseStandout({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div ref={ref} className="showcase-grid">
-      {children}
-    </div>
+    <>
+      <div ref={ref} className="showcase-grid">
+        {children}
+      </div>
+      <div className="showcase-bars">
+        {Array.from({ length: count }, (_, index) => (
+          <button
+            key={index}
+            type="button"
+            className="showcase-bar"
+            aria-label={`Show item ${index + 1} of ${count}`}
+            onClick={() => showColumn(index)}
+          />
+        ))}
+      </div>
+    </>
   );
 }

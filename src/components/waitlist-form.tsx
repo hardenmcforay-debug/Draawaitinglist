@@ -310,6 +310,7 @@ export function WaitlistForm() {
         label="Email address"
         hint="Optional"
         error={fieldErrors.email}
+        className="max-sm:hidden"
       >
         <FieldIcon icon={Mail}>
           <input
@@ -792,6 +793,7 @@ function Field({
   required,
   hint,
   error,
+  className,
   children,
 }: {
   id: string;
@@ -799,10 +801,11 @@ function Field({
   required?: boolean;
   hint?: string;
   error?: string;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-2">
+    <div className={className ? `space-y-2 ${className}` : "space-y-2"}>
       <label id={`${id}-label`} className="flex items-baseline justify-between text-sm font-medium text-white">
         <span>
           {label} {required ? <span className="text-draa">*</span> : null}

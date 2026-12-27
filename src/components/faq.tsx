@@ -48,10 +48,10 @@ export function Faq() {
     <section id="faq" className="bg-transparent pb-20 pt-4 sm:pb-24 sm:pt-6">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:gap-16">
         <Reveal>
-          <h2 className="font-display max-w-md text-[clamp(1.15rem,5.6vw,2.05rem)] font-black leading-[1.05] tracking-[-0.045em] text-white sm:text-[2.5rem] lg:text-[2.75rem]">
+          <h2 className="font-display mx-auto max-w-md text-center text-[clamp(1.15rem,5.6vw,2.05rem)] font-black leading-[1.05] tracking-[-0.045em] text-white sm:text-[2.5rem] lg:mx-0 lg:text-left lg:text-[2.75rem]">
             GOOD QUESTIONS.
           </h2>
-          <p className="section-copy mt-6 max-w-md">
+          <p className="section-copy mx-auto mt-6 max-w-md text-center lg:mx-0 lg:text-left">
             A few things you might be wondering.
           </p>
         </Reveal>

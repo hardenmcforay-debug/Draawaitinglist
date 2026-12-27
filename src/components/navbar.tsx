@@ -46,7 +46,7 @@ export function Navbar() {
   }, []);
 
   return (
-    <header className="pointer-events-none fixed inset-x-[1.6rem] top-[0.85rem] z-50 px-5 pt-3 sm:inset-x-[2.4rem] sm:top-[1.15rem] sm:px-8 sm:pt-4 lg:inset-x-12 lg:px-12">
+    <header className="pointer-events-none fixed inset-x-[0.65rem] top-[0.85rem] z-50 px-5 pt-3 sm:inset-x-[2.4rem] sm:top-[1.15rem] sm:px-8 sm:pt-4 lg:inset-x-12 lg:px-12">
       <div
         className={`pointer-events-auto flex h-[4.05rem] w-full items-center justify-between gap-2 rounded-full border py-0 pl-4 pr-4 sm:h-[4.5rem] sm:gap-4 sm:pl-5 sm:pr-5 ${
           scrolled
