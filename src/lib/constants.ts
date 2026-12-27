@@ -5,6 +5,20 @@ export const SITE_DESCRIPTION =
 
 export const WAITLIST_ANCHOR = "join";
 
+export function getSiteUrl() {
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    "draa.app";
+  const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+
+  try {
+    return new URL(withProtocol).origin;
+  } catch {
+    return "https://draa.app";
+  }
+}
+
 export const SOCIAL_LINKS = [
   { id: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@harden.foray" },
   { id: "instagram", label: "Instagram", href: "https://www.instagram.com/cforay_draa" },

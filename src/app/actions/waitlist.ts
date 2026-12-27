@@ -61,9 +61,12 @@ export async function joinWaitlist(
   }
 
   if (!isSupabaseConfigured()) {
+    console.error(
+      "Waitlist is not configured: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+    );
     return {
       ok: false,
-      error: "",
+      error: "Could not connect to the waiting list. Please try again later.",
     };
   }
 

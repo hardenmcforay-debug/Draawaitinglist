@@ -79,29 +79,18 @@ export function Footer() {
             </nav>
           </div>
           <nav className="site-footer-socials" aria-label="Social">
-            {SOCIAL_LINKS.map((item) =>
-              item.href ? (
-                <a
-                  key={item.id}
-                  className="site-footer-social"
-                  href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={item.label}
-                >
-                  <SocialIcon id={item.id} />
-                </a>
-              ) : (
-                <span
-                  key={item.id}
-                  className="site-footer-social"
-                  role="img"
-                  aria-label={item.label}
-                >
-                  <SocialIcon id={item.id} />
-                </span>
-              ),
-            )}
+            {SOCIAL_LINKS.map((item) => (
+              <a
+                key={item.id}
+                className="site-footer-social"
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={item.label}
+              >
+                <SocialIcon id={item.id} />
+              </a>
+            ))}
           </nav>
         </div>
       </div>
