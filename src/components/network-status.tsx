@@ -47,7 +47,7 @@ export function NetworkStatus() {
   return (
     <p className="network-status" role="status" aria-live="polite">
       {offline
-        ? "You are offline. Your details stay on this page."
+        ? "You are offline"
         : "You are back online."}
     </p>
   );

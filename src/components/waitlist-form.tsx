@@ -39,6 +39,12 @@ export function WaitlistForm() {
   const [expanded, setExpanded] = useState(false);
   const [focusField, setFocusField] = useState("fullName");
   const [mounted, setMounted] = useState(false);
+  const formHistoryPushed = useRef(false);
+  const pendingRef = useRef(false);
+
+  useEffect(() => {
+    pendingRef.current = pending;
+  }, [pending]);
 
   function openForm(fieldId = "fullName") {
     setFocusField(fieldId);
@@ -55,6 +61,83 @@ export function WaitlistForm() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!expanded || !window.matchMedia("(max-width: 639.98px)").matches) {
+      return;
+    }
+
+    if (!formHistoryPushed.current) {
+      history.pushState({ draaWaitlistForm: true }, "");
+      formHistoryPushed.current = true;
+    }
+
+    const viewport = window.visualViewport;
+    let closedHeight = viewport?.height ?? window.innerHeight;
+    let keyboardSeenAt = 0;
+
+    function viewportHeight() {
+      return window.visualViewport?.height ?? window.innerHeight;
+    }
+
+    function keyboardOpen() {
+      return viewportHeight() < closedHeight - 80;
+    }
+
+    function onViewport() {
+      const height = viewportHeight();
+      if (height < closedHeight - 80) {
+        keyboardSeenAt = Date.now();
+        return;
+      }
+      if (height > closedHeight) {
+        closedHeight = height;
+      }
+    }
+
+    function onPopState() {
+      if (!formHistoryPushed.current) {
+        return;
+      }
+
+      if (pendingRef.current) {
+        history.pushState({ draaWaitlistForm: true }, "");
+        return;
+      }
+
+      const keyboardJustClosed = Date.now() - keyboardSeenAt < 700;
+      if (keyboardOpen() || keyboardJustClosed) {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement) {
+          active.blur();
+        }
+        keyboardSeenAt = 0;
+        history.pushState({ draaWaitlistForm: true }, "");
+        return;
+      }
+
+      formHistoryPushed.current = false;
+      setExpanded(false);
+    }
+
+    viewport?.addEventListener("resize", onViewport);
+    window.addEventListener("resize", onViewport);
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      viewport?.removeEventListener("resize", onViewport);
+      window.removeEventListener("resize", onViewport);
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [expanded]);
+
+  useEffect(() => {
+    if (expanded || !formHistoryPushed.current) {
+      return;
+    }
+
+    formHistoryPushed.current = false;
+    history.back();
+  }, [expanded]);
 
   useEffect(() => {
     if (
