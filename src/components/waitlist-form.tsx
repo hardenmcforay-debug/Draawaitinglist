@@ -74,7 +74,9 @@ export function WaitlistForm() {
 
     const viewport = window.visualViewport;
     let closedHeight = viewport?.height ?? window.innerHeight;
-    let keyboardSeenAt = 0;
+    let keyboardSeen = false;
+    let keyboardClosedAt = 0;
+    let keyboardBackUsed = false;
 
     function viewportHeight() {
       return window.visualViewport?.height ?? window.innerHeight;
@@ -84,15 +86,51 @@ export function WaitlistForm() {
       return viewportHeight() < closedHeight - 80;
     }
 
+    function typingField(element: Element | null) {
+      return (
+        element instanceof HTMLElement &&
+        (element.tagName === "INPUT" || element.tagName === "TEXTAREA") &&
+        element.closest(".waitlist-modal-panel") !== null
+      );
+    }
+
+    function armKeyboardStep() {
+      keyboardBackUsed = false;
+      keyboardClosedAt = 0;
+    }
+
     function onViewport() {
       const height = viewportHeight();
       if (height < closedHeight - 80) {
-        keyboardSeenAt = Date.now();
+        keyboardSeen = true;
+        armKeyboardStep();
         return;
       }
       if (height > closedHeight) {
         closedHeight = height;
       }
+      if (keyboardSeen && !keyboardOpen()) {
+        keyboardClosedAt = Date.now();
+      }
+    }
+
+    function onFocusIn(event: FocusEvent) {
+      if (typingField(event.target as Element | null)) {
+        armKeyboardStep();
+      }
+    }
+
+    function shouldKeepBlurForm() {
+      if (keyboardBackUsed) {
+        return false;
+      }
+      if (keyboardOpen()) {
+        return true;
+      }
+      if (keyboardClosedAt && Date.now() - keyboardClosedAt < 600) {
+        return true;
+      }
+      return typingField(document.activeElement) && !keyboardSeen;
     }
 
     function onPopState() {
@@ -105,13 +143,12 @@ export function WaitlistForm() {
         return;
       }
 
-      const keyboardJustClosed = Date.now() - keyboardSeenAt < 700;
-      if (keyboardOpen() || keyboardJustClosed) {
+      if (shouldKeepBlurForm()) {
         const active = document.activeElement;
         if (active instanceof HTMLElement) {
           active.blur();
         }
-        keyboardSeenAt = 0;
+        keyboardBackUsed = true;
         history.pushState({ draaWaitlistForm: true }, "");
         return;
       }
@@ -120,13 +157,22 @@ export function WaitlistForm() {
       setExpanded(false);
     }
 
+    if (typingField(document.activeElement) || keyboardOpen()) {
+      armKeyboardStep();
+      if (keyboardOpen()) {
+        keyboardSeen = true;
+      }
+    }
+
     viewport?.addEventListener("resize", onViewport);
     window.addEventListener("resize", onViewport);
     window.addEventListener("popstate", onPopState);
+    document.addEventListener("focusin", onFocusIn);
     return () => {
       viewport?.removeEventListener("resize", onViewport);
       window.removeEventListener("resize", onViewport);
       window.removeEventListener("popstate", onPopState);
+      document.removeEventListener("focusin", onFocusIn);
     };
   }, [expanded]);
 
