@@ -31,13 +31,22 @@ export function DodgeWaitlistButton({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
+    const hoverQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+
     function moveTo(next: { x: number; y: number }) {
       offsetRef.current = next;
       setOffset(next);
     }
 
+    function reset() {
+      frozenRef.current = false;
+      if (offsetRef.current.x !== 0 || offsetRef.current.y !== 0) {
+        moveTo({ x: 0, y: 0 });
+      }
+    }
+
     function onMouseMove(event: MouseEvent) {
-      if (frozenRef.current || prefersReducedMotion()) {
+      if (!hoverQuery.matches || frozenRef.current || prefersReducedMotion()) {
         return;
       }
 
@@ -97,10 +106,16 @@ export function DodgeWaitlistButton({
 
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("touchend", reset);
+    window.addEventListener("touchcancel", reset);
+    hoverQuery.addEventListener("change", reset);
 
     return () => {
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("touchend", reset);
+      window.removeEventListener("touchcancel", reset);
+      hoverQuery.removeEventListener("change", reset);
     };
   }, [maxX, maxY]);
 
@@ -116,6 +131,13 @@ export function DodgeWaitlistButton({
         aria-label="Join our waiting list"
         onMouseDown={() => {
           frozenRef.current = true;
+        }}
+        onClick={() => {
+          frozenRef.current = false;
+          if (offsetRef.current.x !== 0 || offsetRef.current.y !== 0) {
+            offsetRef.current = { x: 0, y: 0 };
+            setOffset({ x: 0, y: 0 });
+          }
         }}
       >
         <span aria-hidden="true">Join our</span>

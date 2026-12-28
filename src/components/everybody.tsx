@@ -51,7 +51,7 @@ export function Everybody() {
     <section className="everybody-section bg-transparent pt-14 pb-14 sm:pt-16 sm:pb-16" id="everybody">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <Reveal className="text-center">
-          <h2 className="font-display text-[clamp(1.7rem,5.6vw,2.5rem)] font-black leading-[1.05] tracking-[-0.045em] text-white sm:text-[2.5rem] lg:text-[2.75rem] xl:text-[3.1rem]">
+          <h2 className="font-display text-[clamp(1.7rem,5.6vw,2.5rem)] max-sm:text-[clamp(1.9rem,9.5vw,2.5rem)] font-black leading-[1.05] tracking-[-0.045em] text-white sm:text-[2.5rem] lg:text-[2.75rem] xl:text-[3.1rem]">
             <span className="block whitespace-nowrap">DRAA IS FOR</span>
             <span className="block whitespace-nowrap">EVERYBODY</span>
           </h2>

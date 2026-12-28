@@ -22,7 +22,7 @@ export function Hero() {
             Join the waiting list and be first to experience Draa.
           </p>
           <HeroCta href={`#${WAITLIST_ANCHOR}`} />
-          <p className="hero-tag hero-tag-bottom mt-6 self-start">
+          <p className="hero-tag hero-tag-bottom mt-6 self-center">
             <span className="hero-tag-dot" aria-hidden="true" />
             Join 100+ people waiting for Draa.
           </p>
