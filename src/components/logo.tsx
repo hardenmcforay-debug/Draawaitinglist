@@ -32,8 +32,9 @@ export function Logo({
           <Image
             src="/images/draa-logo.png"
             alt=""
-            width={112}
-            height={112}
+            width={72}
+            height={72}
+            sizes="72px"
             preload
             className="h-full w-full object-contain"
           />

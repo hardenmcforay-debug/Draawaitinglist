@@ -187,6 +187,12 @@ export function WaitlistForm() {
       return;
     }
 
+    if (!navigator.onLine) {
+      setExpanded(true);
+      setError("You are offline. Check your connection and try again.");
+      return;
+    }
+
     setPending(true);
     setError(null);
 

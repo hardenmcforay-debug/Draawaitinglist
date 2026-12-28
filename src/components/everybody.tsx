@@ -75,7 +75,7 @@ export function Everybody() {
                       src={person.src}
                       alt={person.alt}
                       fill
-                      sizes="(max-width: 767px) 100vw, 33vw"
+                      sizes="(max-width: 767px) 62vw, (max-width: 1023px) 46vw, 28vw"
                       className="everybody-photo"
                       style={{ objectPosition: person.position }}
                     />

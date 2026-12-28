@@ -23,6 +23,7 @@ export function About() {
               alt="Person holding a Draa payment card"
               width={720}
               height={540}
+              sizes="(min-width: 1024px) 50vw, 100vw"
               className="h-full min-h-[280px] w-full object-cover sm:min-h-[360px]"
             />
           </div>

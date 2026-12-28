@@ -7,6 +7,7 @@ import {
   SITE_TAGLINE,
   getSiteUrl,
 } from "@/lib/constants";
+import { NetworkStatus } from "@/components/network-status";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -84,6 +85,7 @@ export default function RootLayout({
         <div className="site-shell">
           <div className="site-frame">{children}</div>
         </div>
+        <NetworkStatus />
       </body>
     </html>
   );

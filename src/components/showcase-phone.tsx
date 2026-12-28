@@ -25,8 +25,7 @@ export function WalletScreen() {
         src="/images/draa-wallet-app.jpg"
         alt=""
         fill
-        unoptimized
-        sizes="(min-width: 1024px) 15.6rem, (min-width: 768px) 17.2rem, 16.4rem"
+        sizes="(min-width: 1024px) 15.6rem, (min-width: 768px) 17.2rem, 18rem"
         className="showcase-app-shot-image"
       />
     </div>
@@ -40,8 +39,7 @@ export function TicketsScreen() {
         src="/images/draa-tickets-app.jpg"
         alt=""
         fill
-        unoptimized
-        sizes="(min-width: 1024px) 15.6rem, (min-width: 768px) 17.2rem, 16.4rem"
+        sizes="(min-width: 1024px) 15.6rem, (min-width: 768px) 17.2rem, 18rem"
         className="showcase-app-shot-image"
       />
     </div>
@@ -55,8 +53,7 @@ export function ServicesScreen() {
         src="/images/draa-services-app.jpg"
         alt=""
         fill
-        unoptimized
-        sizes="(min-width: 1024px) 15.6rem, (min-width: 768px) 17.2rem, 16.4rem"
+        sizes="(min-width: 1024px) 15.6rem, (min-width: 768px) 17.2rem, 18rem"
         className="showcase-app-shot-image"
       />
     </div>

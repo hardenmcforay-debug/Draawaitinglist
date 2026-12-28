@@ -1,4 +1,4 @@
-import { parsePhoneNumberFromString } from "libphonenumber-js";
+import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 import {
   ALL_SERVICES_OPTION,
   OCCUPATION_OPTIONS,

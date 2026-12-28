@@ -14,8 +14,9 @@ export function PhoneMockup() {
             <Image
               src="/images/draa-splash-logo.png"
               alt=""
-              width={317}
-              height={358}
+              width={120}
+              height={136}
+              sizes="96px"
               preload
               className="hero-phone-splash-logo h-auto w-[31%] object-contain"
             />
