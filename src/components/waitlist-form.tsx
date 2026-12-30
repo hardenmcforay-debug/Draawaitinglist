@@ -9,7 +9,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, LoaderCircle, Mail, Phone, User } from "lucide-react";
-import { joinWaitlist } from "@/app/actions/waitlist";
 import {
   ALL_SERVICES_OPTION,
   OCCUPATION_OPTIONS,
@@ -17,7 +16,40 @@ import {
   SERVICE_OPTIONS,
   SIERRA_LEONE_LOCATIONS,
 } from "@/lib/constants";
+import {
+  isNetworkFailure,
+  publicError,
+  sanitizeFieldErrors,
+  sanitizePublicMessage,
+  WAITLIST_PUBLIC_ERRORS,
+  type WaitlistErrorCode,
+  type WaitlistFailure,
+} from "@/lib/waitlist-errors";
+import {
+  cleanedPathFromLocation,
+  historyStateContainsSearch,
+} from "@/lib/browser-privacy";
 import { validateWaitlistInput, type FieldErrors } from "@/lib/validations";
+
+const SUBMIT_TIMEOUT_MS = 20000;
+
+type WaitlistSubmitResult = { ok: true } | WaitlistFailure;
+
+function retryAfterSeconds(value: unknown, headerValue: string | null) {
+  const fromBody =
+    typeof value === "number" && Number.isFinite(value) ? value : 0;
+  const fromHeader = headerValue ? Number.parseInt(headerValue, 10) : 0;
+  const seconds = Math.max(fromBody, Number.isFinite(fromHeader) ? fromHeader : 0);
+  return seconds > 0 ? Math.min(Math.ceil(seconds), 3600) : 60;
+}
+
+function messageForCode(code: unknown) {
+  if (typeof code !== "string") {
+    return WAITLIST_PUBLIC_ERRORS.unexpected;
+  }
+
+  return publicError(code as WaitlistErrorCode).error;
+}
 
 const initialForm = {
   fullName: "",
@@ -36,6 +68,7 @@ export function WaitlistForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [focusField, setFocusField] = useState("fullName");
   const [mounted, setMounted] = useState(false);
@@ -45,6 +78,24 @@ export function WaitlistForm() {
   useEffect(() => {
     pendingRef.current = pending;
   }, [pending]);
+
+  useEffect(() => {
+    if (!cooldownUntil) {
+      return;
+    }
+
+    const remaining = cooldownUntil - Date.now();
+    if (remaining <= 0) {
+      setCooldownUntil(0);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setCooldownUntil(0);
+    }, remaining);
+
+    return () => window.clearTimeout(timer);
+  }, [cooldownUntil]);
 
   function openForm(fieldId = "fullName") {
     setFocusField(fieldId);
@@ -58,9 +109,43 @@ export function WaitlistForm() {
     setExpanded(false);
   }
 
+  function clearSensitiveFormState() {
+    setForm(initialForm);
+    setFieldErrors({});
+    setError(null);
+  }
+
+  function stripSensitiveUrlState() {
+    if (
+      window.location.search ||
+      historyStateContainsSearch(window.history.state)
+    ) {
+      window.history.replaceState(
+        null,
+        "",
+        cleanedPathFromLocation(window.location),
+      );
+    }
+  }
+
   useEffect(() => {
     setMounted(true);
+    stripSensitiveUrlState();
   }, []);
+
+  useEffect(() => {
+    function onPageShow(event: PageTransitionEvent) {
+      stripSensitiveUrlState();
+      if (event.persisted && success) {
+        setSuccess(false);
+        setExpanded(false);
+        clearSensitiveFormState();
+      }
+    }
+
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [success]);
 
   useEffect(() => {
     if (!expanded || !window.matchMedia("(max-width: 639.98px)").matches) {
@@ -202,9 +287,7 @@ export function WaitlistForm() {
     const timer = window.setTimeout(() => {
       setSuccess(false);
       setExpanded(false);
-      setForm(initialForm);
-      setFieldErrors({});
-      setError(null);
+      clearSensitiveFormState();
     }, 4000);
 
     return () => window.clearTimeout(timer);
@@ -303,7 +386,7 @@ export function WaitlistForm() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || success) {
+    if (pendingRef.current || pending || success || Date.now() < cooldownUntil) {
       return;
     }
 
@@ -318,30 +401,99 @@ export function WaitlistForm() {
 
     if (!navigator.onLine) {
       setExpanded(true);
-      setError("You are offline. Check your connection and try again.");
+      setFieldErrors({});
+      setError(WAITLIST_PUBLIC_ERRORS.network);
       return;
     }
 
+    pendingRef.current = true;
     setPending(true);
     setError(null);
 
-    try {
-      const result = await joinWaitlist(payloadFrom(form));
+    let timedOut = false;
+    let timeoutId = 0;
 
-      if (result.ok) {
-        setSuccess(true);
-        setFieldErrors({});
+    try {
+      const result = await Promise.race([
+        fetch("/api/waitlist", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          cache: "no-store",
+          credentials: "omit",
+          body: JSON.stringify(payloadFrom(form)),
+        }).then(async (response) => {
+          let payload: WaitlistSubmitResult | null = null;
+          try {
+            payload = (await response.json()) as WaitlistSubmitResult;
+          } catch {
+            payload = null;
+          }
+
+          return {
+            response,
+            payload,
+          };
+        }),
+        new Promise<never>((_, reject) => {
+          timeoutId = window.setTimeout(() => {
+            timedOut = true;
+            reject(new DOMException("Submission timed out", "TimeoutError"));
+          }, SUBMIT_TIMEOUT_MS);
+        }),
+      ]);
+
+      if (timedOut) {
+        setError(WAITLIST_PUBLIC_ERRORS.unconfirmed);
         return;
       }
 
-      setFieldErrors(result.fieldErrors ?? {});
-      setError(result.fieldErrors ? null : result.error);
-      if (result.fieldErrors) {
-        focusFirstEmptyField(result.fieldErrors, false);
+      const payload = result.payload;
+      if (payload?.ok === true && result.response.ok) {
+        setSuccess(true);
+        clearSensitiveFormState();
+        return;
       }
-    } catch {
-      setError("Something went wrong. Please try again in a moment.");
+
+      const failure = payload && payload.ok === false ? payload : null;
+      if (result.response.status === 429 || failure?.code === "rate_limit") {
+        const waitSeconds = retryAfterSeconds(
+          failure?.retryAfterSeconds,
+          result.response.headers.get("Retry-After"),
+        );
+        setCooldownUntil(Date.now() + waitSeconds * 1000);
+        setFieldErrors({});
+        setError(WAITLIST_PUBLIC_ERRORS.rateLimit);
+        return;
+      }
+
+      const safeFields = sanitizeFieldErrors(failure?.fieldErrors);
+      const hasFieldErrors = Object.keys(safeFields).length > 0;
+      setFieldErrors(safeFields);
+      setError(
+        hasFieldErrors
+          ? null
+          : sanitizePublicMessage(
+              failure?.error,
+              messageForCode(failure?.code),
+            ),
+      );
+      if (hasFieldErrors) {
+        focusFirstEmptyField(safeFields, false);
+      }
+    } catch (error) {
+      setError(
+        timedOut
+          ? WAITLIST_PUBLIC_ERRORS.unconfirmed
+          : isNetworkFailure(error)
+            ? WAITLIST_PUBLIC_ERRORS.network
+            : WAITLIST_PUBLIC_ERRORS.unexpected,
+      );
     } finally {
+      window.clearTimeout(timeoutId);
+      pendingRef.current = false;
       setPending(false);
     }
   }
@@ -474,6 +626,8 @@ export function WaitlistForm() {
   const fullForm = (
     <form
       onSubmit={onSubmit}
+      method="post"
+      action="/api/waitlist"
       className="relative space-y-5"
       noValidate
       aria-busy={pending}
@@ -521,7 +675,7 @@ export function WaitlistForm() {
               onChange={(event) => update("phoneNumber", event.target.value)}
               onBlur={() => revealFieldMessage("phoneNumber")}
               className="input input-with-icon"
-              maxLength={20}
+              maxLength={32}
               disabled={pending}
               aria-invalid={Boolean(fieldErrors.phoneNumber)}
               aria-describedby={
@@ -662,8 +816,8 @@ export function WaitlistForm() {
       <button
         type="submit"
         className="btn-primary w-full"
-        disabled={pending}
-        aria-disabled={pending}
+        disabled={pending || Date.now() < cooldownUntil}
+        aria-disabled={pending || Date.now() < cooldownUntil}
       >
         {pending ? (
           <>

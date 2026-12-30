@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   title: "Privacy policy",
   description:
     "How Draa collects, uses, and protects information shared through the waiting list.",
+  alternates: {
+    canonical: "/privacy",
+  },
 };
 
 export default function PrivacyPage() {
@@ -40,9 +43,10 @@ export default function PrivacyPage() {
             <li>The services you are interested in</li>
           </ul>
           <p>
-            The site may also use your IP address for a short time to limit
-            repeated sign-up attempts. That check stays on the server and is not
-            saved with your waiting list entry.
+            The site may also use your IP address and phone number for a short
+            time to limit repeated sign-up attempts. Those checks stay on the
+            server, use hashed identifiers, and are not saved with your waiting
+            list entry.
           </p>
         </section>
 

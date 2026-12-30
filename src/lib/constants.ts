@@ -5,6 +5,15 @@ export const SITE_DESCRIPTION =
 
 export const WAITLIST_ANCHOR = "join";
 
+function isLocalHostname(hostname: string) {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "[::1]" ||
+    hostname.endsWith(".local")
+  );
+}
+
 export function getSiteUrl() {
   const raw =
     process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
@@ -13,7 +22,17 @@ export function getSiteUrl() {
   const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
 
   try {
-    return new URL(withProtocol).origin;
+    const url = new URL(withProtocol);
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return "https://draa.app";
+    }
+
+    // Public canonical URLs must stay on HTTPS. Local development may use HTTP.
+    if (url.protocol === "http:" && !isLocalHostname(url.hostname)) {
+      url.protocol = "https:";
+    }
+
+    return url.origin;
   } catch {
     return "https://draa.app";
   }

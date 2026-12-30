@@ -6,10 +6,14 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --experimental-strip-types --import ./scripts/register-ts-ext.mjs --test src/lib/waitlist-validation.test.ts src/lib/waitlist-privacy.test.ts src/lib/waitlist-csrf.test.ts src/lib/waitlist-secrets.test.ts",
+    "scan:secrets": "node scripts/scan-client-secrets.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.87.1",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "libphonenumber-js": "^1.13.19",
     "lucide-react": "^0.554.0",
     "next": "^16.5.3",

@@ -43,6 +43,9 @@ export const metadata: Metadata = {
     "bill payments",
   ],
   authors: [{ name: SITE_NAME }],
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     type: "website",
     locale: "en_SL",

@@ -1,4 +1,8 @@
-const CACHE = "draa-static-v1";
+const CACHE = "draa-static-v2";
+
+function isSensitivePath(pathname) {
+  return pathname.startsWith("/api/");
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -20,6 +24,11 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Never cache API responses or URLs that carry query data.
+  if (isSensitivePath(url.pathname) || url.search) {
     return;
   }
 
