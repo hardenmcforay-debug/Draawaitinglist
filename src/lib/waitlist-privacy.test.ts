@@ -116,6 +116,12 @@ describe("browser storage and cache boundaries", () => {
     assert.match(proxy, /api\//);
   });
 
+  it("states that the site does not use cookies", () => {
+    const privacy = readProjectFile("src/app/privacy/page.tsx");
+    assert.match(privacy, /This site does not use cookies/);
+    assert.match(privacy, /Last updated 31 December 2026/);
+  });
+
   it("keeps Supabase credentials and inserts on the server", () => {
     const supabase = readProjectFile("src/lib/supabase.ts");
     const form = readProjectFile("src/components/waitlist-form.tsx");

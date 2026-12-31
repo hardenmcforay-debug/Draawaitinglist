@@ -73,7 +73,7 @@ export function Footer() {
 
         <div className="site-footer-meta">
           <div>
-            <p className="site-footer-copy">© {new Date().getFullYear()} Draa.</p>
+            <p className="site-footer-copy">© Draa {new Date().getFullYear()}.</p>
             <nav className="site-footer-links" aria-label="Footer">
               <Link href="/privacy">Privacy policy</Link>
             </nav>

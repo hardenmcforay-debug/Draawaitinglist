@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --import ./scripts/register-ts-ext.mjs --test src/lib/waitlist-validation.test.ts src/lib/waitlist-privacy.test.ts src/lib/waitlist-csrf.test.ts src/lib/waitlist-secrets.test.ts",
+    "test": "node --experimental-strip-types --import ./scripts/register-ts-ext.mjs --test src/lib/waitlist-validation.test.ts src/lib/waitlist-privacy.test.ts src/lib/waitlist-csrf.test.ts src/lib/waitlist-secrets.test.ts src/lib/waitlist-rate-limit.test.ts",
     "scan:secrets": "node scripts/scan-client-secrets.mjs"
   },
   "dependencies": {

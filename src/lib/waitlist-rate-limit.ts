@@ -5,12 +5,12 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { getTrustedClientIp } from "@/lib/client-ip";
 import {
-  allowDevelopmentMemoryStore,
   getRateLimitConfig,
   getRateLimitHmacSecret,
   isRedisConfigured,
   type RateLimitWindow,
 } from "@/lib/rate-limit-config";
+import { createWaitlistRequestId, logWaitlistEvent } from "@/lib/waitlist-log";
 
 export type RateLimitDecision =
   | { allowed: true }
@@ -23,7 +23,6 @@ export type RateLimitDecision =
 type LimitCheck = {
   success: boolean;
   reset: number;
-  timedOut?: boolean;
 };
 
 type MemoryBucket = {
@@ -39,6 +38,7 @@ let redisLimiters: {
   ipHour: Ratelimit;
   phoneTenMinutes: Ratelimit;
 } | null = null;
+const loggedFallbackReasons = new Set<string>();
 
 function hmacIdentifier(secret: string, value: string) {
   return createHmac("sha256", secret).update(value).digest("hex");
@@ -143,29 +143,52 @@ function getRedisLimiters() {
   return redisLimiters;
 }
 
+function memoryFallback(
+  kind: "ipBurst" | "ipTenMinutes" | "ipHour" | "phoneTenMinutes",
+  identifier: string,
+  window: RateLimitWindow,
+  reason: string,
+): LimitCheck {
+  if (!loggedFallbackReasons.has(reason)) {
+    loggedFallbackReasons.add(reason);
+    logWaitlistEvent("warn", {
+      requestId: createWaitlistRequestId(),
+      category: "rate_limit",
+      reason,
+    });
+  }
+
+  return memoryLimit(`${kind}:${identifier}`, window);
+}
+
 async function applyLimit(
   kind: "ipBurst" | "ipTenMinutes" | "ipHour" | "phoneTenMinutes",
   identifier: string,
   window: RateLimitWindow,
 ): Promise<LimitCheck> {
   if (isRedisConfigured()) {
-    const result = await getRedisLimiters()[kind].limit(identifier);
-    return {
-      success: result.success && result.reason !== "timeout",
-      reset: result.reset,
-      timedOut: result.reason === "timeout",
-    };
+    try {
+      const result = await getRedisLimiters()[kind].limit(identifier);
+      if (result.reason === "timeout") {
+        return memoryFallback(kind, identifier, window, "redis_timeout_fallback");
+      }
+
+      return {
+        success: result.success,
+        reset: result.reset,
+      };
+    } catch {
+      redisLimiters = null;
+      return memoryFallback(kind, identifier, window, "redis_error_fallback");
+    }
   }
 
-  if (allowDevelopmentMemoryStore()) {
-    return memoryLimit(`${kind}:${identifier}`, window);
-  }
-
-  return {
-    success: false,
-    reset: Date.now() + window.windowSec * 1000,
-    timedOut: true,
-  };
+  return memoryFallback(
+    kind,
+    identifier,
+    window,
+    "redis_unconfigured_fallback",
+  );
 }
 
 function deny(
@@ -183,10 +206,6 @@ export async function enforceIpRateLimit(
   headerList: Headers,
 ): Promise<RateLimitDecision> {
   const secret = getRateLimitHmacSecret();
-  if (!secret) {
-    return deny("unavailable", Date.now() + 60_000);
-  }
-
   const config = getRateLimitConfig();
   const ipKey = hmacIdentifier(secret, `ip:${getTrustedClientIp(headerList)}`);
 
@@ -200,9 +219,6 @@ export async function enforceIpRateLimit(
 
     for (const [kind, window] of checks) {
       const result = await applyLimit(kind, ipKey, window);
-      if (result.timedOut) {
-        return deny("unavailable", result.reset);
-      }
       if (!result.success) {
         return deny("rate_limit", result.reset);
       }
@@ -210,7 +226,10 @@ export async function enforceIpRateLimit(
 
     return { allowed: true };
   } catch {
-    return deny("unavailable", Date.now() + 30_000);
+    const fallback = memoryLimit(`ipBurst:${ipKey}`, config.ipBurst);
+    return fallback.success
+      ? { allowed: true }
+      : deny("rate_limit", fallback.reset);
   }
 }
 
@@ -218,10 +237,6 @@ export async function enforcePhoneRateLimit(
   normalizedPhone: string,
 ): Promise<RateLimitDecision> {
   const secret = getRateLimitHmacSecret();
-  if (!secret) {
-    return deny("unavailable", Date.now() + 60_000);
-  }
-
   const config = getRateLimitConfig();
   const phoneKey = hmacIdentifier(secret, `phone:${normalizedPhone}`);
 
@@ -231,31 +246,27 @@ export async function enforcePhoneRateLimit(
       phoneKey,
       config.phoneTenMinutes,
     );
-    if (result.timedOut) {
-      return deny("unavailable", result.reset);
-    }
     if (!result.success) {
       return deny("rate_limit", result.reset);
     }
     return { allowed: true };
   } catch {
-    return deny("unavailable", Date.now() + 30_000);
+    const fallback = memoryLimit(
+      `phoneTenMinutes:${phoneKey}`,
+      config.phoneTenMinutes,
+    );
+    return fallback.success
+      ? { allowed: true }
+      : deny("rate_limit", fallback.reset);
   }
 }
 
 export function getWaitlistClientFingerprint(headerList: Headers) {
   const secret = getRateLimitHmacSecret();
-  if (!secret) {
-    return null;
-  }
-
   return hmacIdentifier(secret, `ip:${getTrustedClientIp(headerList)}`).slice(0, 12);
 }
 
 export function resetDevelopmentRateLimitStore() {
-  if (process.env.NODE_ENV === "production") {
-    return;
-  }
   memoryBuckets.clear();
   redisLimiters = null;
 }

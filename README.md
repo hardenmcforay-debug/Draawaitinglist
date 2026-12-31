@@ -112,7 +112,7 @@ Mark `SUPABASE_SERVICE_ROLE_KEY`, `UPSTASH_REDIS_REST_TOKEN`, and `RATE_LIMIT_HM
 - State-changing waitlist requests must present a trusted `Origin`, or a trusted `Referer` when `Origin` is absent. Missing or malformed origin information is rejected. Preview deployments trust only the current Vercel deployment URL, not every `*.vercel.app` host.
 - Draa does not use public login cookies, so waitlist CSRF protection relies on origin checks rather than CSRF tokens. Cross-origin browser access is not enabled.
 - API responses are not cached and do not include database records or internal error details.
-- Production requires Upstash Redis. If Redis is unavailable, registration fails closed instead of accepting unlimited traffic.
+- Production prefers Upstash Redis for shared rate limiting. If Redis is missing, times out, or errors, registration continues with an in-memory limiter on that server instance. The homepage stays up and signup is not blocked by a Redis outage.
 - Production also requires `SUPABASE_SERVICE_ROLE_KEY`. The public anon key is not used for inserts in production.
 - Private credentials stay in server-only modules. Public `NEXT_PUBLIC_` variables must never hold a service-role, Redis, or HMAC secret. If a privileged key is placed on a public variable, registration fails closed.
 - Review submissions from the Supabase Table Editor.
@@ -135,7 +135,7 @@ Default registration limits:
 
 These defaults leave room for shared mobile networks and form retries. Override them with the `RATE_LIMIT_*` environment variables if needed.
 
-If Redis or the HMAC secret is missing in production, `/api/waitlist` returns HTTP 503. Protections stay on.
+If Redis is missing or unavailable, `/api/waitlist` keeps accepting registrations and applies the same numeric limits in memory on that server instance. Redis remains the preferred shared store across instances.
 
 ### Vercel dashboard
 
@@ -159,7 +159,7 @@ If Draa is under a suspected flood or registration abuse:
 4. Check Vercel function logs for spikes in `rate_limit`, `unavailable`, and `database` waitlist events. Logs use hashed client fingerprints, not raw IP addresses, phone numbers, or emails.
 5. Check Supabase for a sudden insert spike. If public inserts are still possible, run `006_draa_waitlist_lock_public_access.sql` immediately after confirming the service-role key is configured.
 6. Keep Attack Mode and emergency WAF rules only as long as needed, then return Bot Protection to the previously verified mode.
-7. Do not disable Redis fail-closed behaviour to “keep the form up” during an attack.
+7. Keep rate limits on. A Redis outage falls back to in-memory limits so signup stays available; it does not turn limiting off.
 
 ## Replacing the logo
 

@@ -19,7 +19,7 @@ export default function PrivacyPage() {
       <main className="privacy-page">
         <PrivacyBackButton />
         <h1 className="section-title">PRIVACY POLICY</h1>
-        <p className="privacy-updated">Last updated 25 December 2026</p>
+        <p className="privacy-updated">Last updated 31 December 2026</p>
 
         <section>
           <h2>Who this covers</h2>
@@ -58,6 +58,15 @@ export default function PrivacyPage() {
             <li>Contact you about Draa, early access, and important updates</li>
             <li>Understand which services people want</li>
           </ul>
+        </section>
+
+        <section>
+          <h2>Cookies</h2>
+          <p>
+            This site does not use cookies. Draa does not set cookies for
+            sign-in, tracking, or advertising, and waiting list details are not
+            stored in cookies.
+          </p>
         </section>
 
         <section>

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { randomBytes } from "node:crypto";
+
 export type RateLimitWindow = {
   max: number;
   windowSec: number;
@@ -64,6 +66,8 @@ export function isRedisConfigured() {
   );
 }
 
+let fallbackHmacSecret: string | null = null;
+
 export function getRateLimitHmacSecret() {
   const secret = process.env.RATE_LIMIT_HMAC_SECRET?.trim();
   if (secret) {
@@ -74,9 +78,16 @@ export function getRateLimitHmacSecret() {
     return "draa-dev-rate-limit-hmac";
   }
 
-  return null;
-}
+  // Keep signup available if the production HMAC secret is missing.
+  // A process-local secret still lets this instance hash rate-limit keys.
+  if (!fallbackHmacSecret) {
+    fallbackHmacSecret = randomBytes(32).toString("hex");
+    console.warn("[waitlist]", {
+      scope: "waitlist",
+      category: "config",
+      reason: "hmac_secret_fallback",
+    });
+  }
 
-export function allowDevelopmentMemoryStore() {
-  return process.env.NODE_ENV !== "production" && !isRedisConfigured();
+  return fallbackHmacSecret;
 }
