@@ -72,7 +72,7 @@ export default function PrivacyPage() {
         <section>
           <h2>Where it is stored</h2>
           <p>
-            Waiting list details are stored with our database provider, Supabase.
+            Waiting list details are stored with our database provider.
             We do not sell your personal information.
           </p>
         </section>
